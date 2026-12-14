@@ -97,6 +97,7 @@ from music_assistant.controllers.player_queues.helpers import (
     is_finite_radio,
     is_running_low,
     play_request_deadline,
+    set_track_artwork_gate,
 )
 from music_assistant.controllers.player_queues.managed_pool import ManagedPool
 from music_assistant.controllers.player_queues.media_resolver import MediaResolver
@@ -325,6 +326,10 @@ class PlayerQueuesController(
     async def setup(self, config: CoreConfig) -> None:
         """Async initialize of module."""
         await super().setup(config)
+        # queue items carry a track's own artwork when the metadata setting asks for it
+        set_track_artwork_gate(
+            lambda item: self.mass.metadata.get_track_own_thumb(item)
+        )
         self._unsub_player_config_updated = self.mass.subscribe(
             self._on_player_config_updated, EventType.PLAYER_CONFIG_UPDATED
         )

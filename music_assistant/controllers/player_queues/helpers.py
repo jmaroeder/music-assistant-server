@@ -14,6 +14,7 @@ from music_assistant_models.errors import PlayerCommandFailed, PlayerUnavailable
 from music_assistant_models.media_items import (
     ItemMapping,
     MediaItemMetadata,
+    MediaItemImage,
     Playlist,
     Radio,
     Track,
@@ -273,6 +274,24 @@ def has_dynamic_source(source_items: list[MediaItemType]) -> bool:
     return any(is_dynamic_source(item) for item in source_items)
 
 
+_track_artwork_gate: Callable[[Any], MediaItemImage | None] | None = None
+
+
+def set_track_artwork_gate(
+    gate: Callable[[Any], MediaItemImage | None] | None,
+) -> None:
+    """
+    Install the callback that picks a track's own artwork for queue items.
+
+    The queue controller wires this to the metadata controller's setting-aware
+    picker at startup; without it, queue items keep the album-first image.
+
+    :param gate: Receives the media item and returns its own thumbnail, or None.
+    """
+    global _track_artwork_gate
+    _track_artwork_gate = gate
+
+
 def build_queue_item(
     queue_id: str,
     media_item: PlayableMediaItemType,
@@ -300,6 +319,10 @@ def build_queue_item(
         # the list-row artwork is already captured on QueueItem.image, so dropping the
         # track's metadata here does not lose anything the queue listing still needs
         queue_item.media_item.metadata = MediaItemMetadata()
+    if _track_artwork_gate is not None:
+        own_thumb = _track_artwork_gate(media_item)
+        if own_thumb:
+            queue_item.image = own_thumb
     return queue_item
 
 
@@ -330,6 +353,10 @@ def replace_media_item(queue_item: QueueItem, media_item: PlayableMediaItemType)
     queue_item.name = derived.name
     queue_item.duration = derived.duration
     queue_item.image = derived.image
+    if _track_artwork_gate is not None:
+        own_thumb = _track_artwork_gate(media_item)
+        if own_thumb:
+            queue_item.image = own_thumb
 
 
 def external_track_placeholder(item_id: str) -> Track:
