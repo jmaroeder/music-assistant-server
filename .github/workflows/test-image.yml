@@ -47,8 +47,9 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
+          file: Dockerfile.dev
           platforms: linux/amd64
           push: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ inputs.tag || github.ref_name }}
           build-args: |
-            BASE_IMAGE_VERSION=latest
+            BASE_IMAGE=ghcr.io/music-assistant/server:nightly
