@@ -61,6 +61,7 @@ from .constants import (
     _IMAGEPROXY_CONTENT_TYPES,
     _IMAGEPROXY_PATH_PREFIX,
     CACHE_CATEGORY_IMAGE_IDS,
+    CONF_PREFER_TRACK_ARTWORK,
 )
 from .helpers import (
     _detect_image_format,
@@ -211,6 +212,24 @@ class ImageProxyMixin:
 
         return cast("bytes", thumbnail)
 
+    def get_track_own_thumb(self, media_item: MediaItemType) -> MediaItemImage | None:
+        """
+        Return the media item's own thumbnail when the track artwork setting is on.
+
+        Returns None when the setting is off, the item is not a track, or the
+        track carries no thumb of its own.
+
+        :param media_item: The media item to look at.
+        """
+        if not self.config.get_value(CONF_PREFER_TRACK_ARTWORK) or not isinstance(
+            media_item, Track
+        ):
+            return None
+        return next(
+            (img for img in media_item.metadata.images or [] if img.type == ImageType.THUMB),
+            None,
+        )
+
     async def get_image_url_for_item(
         self,
         media_item: MediaItemType | ItemMapping,
@@ -239,8 +258,10 @@ class ImageProxyMixin:
 
         images: list[MediaItemImage] = list(media_item.metadata.images or [])
         if isinstance(media_item, Track) and media_item.album and media_item.album.image:
-            # always prefer the album image for tracks
-            images.insert(0, media_item.album.image)
+            # always prefer the album image for tracks, unless the setting
+            # lets the track's own artwork stand in front of it
+            if self.get_track_own_thumb(media_item) is None:
+                images.insert(0, media_item.album.image)
         for img in images:
             if img.type != img_type:
                 continue
