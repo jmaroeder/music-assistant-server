@@ -74,6 +74,7 @@ if TYPE_CHECKING:
 
     from music_assistant import MusicAssistant
     from music_assistant.controllers.cache import CacheController
+    from music_assistant_models.config_entries import CoreConfig
 
 
 class ImageProxyMixin:
@@ -89,6 +90,7 @@ class ImageProxyMixin:
         cache: CacheController
         logger: logging.Logger
         domain: str
+        config: CoreConfig
         _image_id_forward: dict[tuple[str, str], str]
         _image_id_lru: OrderedDict[str, tuple[str, str]]
         _image_id_persisted: dict[str, float]

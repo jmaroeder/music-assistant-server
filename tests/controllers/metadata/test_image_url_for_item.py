@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from music_assistant.controllers.metadata.constants import CONF_PREFER_TRACK_ARTWORK
 from music_assistant_models.enums import ImageType, MediaType
 from music_assistant_models.media_items import (
     ItemMapping,
@@ -13,6 +12,8 @@ from music_assistant_models.media_items import (
     Track,
     UniqueList,
 )
+
+from music_assistant.controllers.metadata.constants import CONF_PREFER_TRACK_ARTWORK
 
 if TYPE_CHECKING:
     from music_assistant.controllers.metadata import MetaDataController
