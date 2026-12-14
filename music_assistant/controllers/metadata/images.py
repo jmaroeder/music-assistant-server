@@ -72,9 +72,10 @@ if TYPE_CHECKING:
     import logging
     from collections import OrderedDict
 
+    from music_assistant_models.config_entries import CoreConfig
+
     from music_assistant import MusicAssistant
     from music_assistant.controllers.cache import CacheController
-    from music_assistant_models.config_entries import CoreConfig
 
 
 class ImageProxyMixin:
