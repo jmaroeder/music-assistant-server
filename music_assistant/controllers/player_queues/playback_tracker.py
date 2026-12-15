@@ -1055,6 +1055,7 @@ class PlaybackTrackerMixin(_PlayerQueuesBase):
         album: Album | ItemMapping | None = getattr(media_item, "album", None)
         artists: list[Artist | ItemMapping] = getattr(media_item, "artists", [])
         artists_names = [a.name for a in artists]
+        display_image = self.mass.metadata.get_track_own_thumb(media_item) or media_item.image
         report = MediaItemPlaybackProgressReport(
             uri=media_item.uri,
             media_type=media_item.media_type,
@@ -1074,10 +1075,8 @@ class PlaybackTrackerMixin(_PlayerQueuesBase):
                 [a.mbid for a in album.artists if a.mbid] if isinstance(album, Album) else None
             ),
             image_url=(
-                self.mass.metadata.get_image_url(
-                    item_to_report.media_item.image, prefer_proxy=False
-                )
-                if item_to_report.media_item.image
+                self.mass.metadata.get_image_url(display_image, prefer_proxy=False)
+                if display_image
                 else None
             ),
             duration=duration,

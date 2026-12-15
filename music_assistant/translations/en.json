@@ -923,6 +923,8 @@
   "core.metadata.config_entries.link_providers_via_musicbrainz.label": "Link items to your other music services through MusicBrainz",
   "core.metadata.config_entries.prefer_local_genres.description": "When enabled, online metadata sources will not add genres to items that already have a genre from a local source such as a file tag or NFO file. Items with no local genre still receive genres from online metadata sources as usual.",
   "core.metadata.config_entries.prefer_local_genres.label": "Use local genre metadata only when available",
+  "core.metadata.config_entries.prefer_track_artwork.description": "When enabled, tracks that carry their own artwork (for example game soundtracks where every track has a distinct cover) show that artwork instead of the album cover in lists, detail views and now playing. Tracks without their own artwork keep showing the album cover as before.",
+  "core.metadata.config_entries.prefer_track_artwork.label": "Prefer track-level artwork over album artwork",
   "core.metadata.config_entries.thumb_cache_max_size.description": "Maximum total size in megabytes for the on-disk thumbnail cache.\n\nOldest thumbnails are automatically removed when this limit is exceeded.",
   "core.metadata.config_entries.thumb_cache_max_size.label": "Maximum thumbnail cache size (MB)",
   "core.metadata.manifest.description": "Configuration of the core metadata management module",
