@@ -435,6 +435,32 @@ def pcm_frame_size(pcm_format: AudioFormat) -> int:
     return pcm_format.bit_depth // 8 * pcm_format.channels
 
 
+def parse_declared_pcm_format(format_str: str) -> tuple[int | None, int | None, int | None]:
+    """
+    Return the sample rate, bit depth and channel count a stream's format string declares.
+
+    :param format_str: The format the player asked for, e.g.
+        "wav;codec=pcm;rate=44100;bitrate=24;channels=2".
+    """
+    params = dict(
+        part.split("=", 1) for part in format_str.partition(";")[2].split(";") if "=" in part
+    )
+    return (
+        _whole_number(params.get("rate")),
+        _whole_number(params.get("bitrate")),
+        _whole_number(params.get("channels")),
+    )
+
+
+def _whole_number(value: str | None) -> int | None:
+    """
+    Return a format parameter as a number, or None when it is missing or malformed.
+
+    :param value: The parameter's raw value.
+    """
+    return int(value) if value and value.isdigit() else None
+
+
 def frame_aligned_pcm_size(seconds: float, pcm_format: AudioFormat) -> int:
     """
     Return the size in bytes of a duration of PCM audio, rounded down to whole frames.
@@ -5437,9 +5463,13 @@ class StreamsAudio:
         :param source_bit_depth: Bit depth of the source.
         """
         content_type: ContentType = ContentType.try_parse(output_format_str)
+        declared_rate, declared_bit_depth, _ = parse_declared_pcm_format(output_format_str)
         player_supported_rates = player.get_supported_sample_rates(content_type)
         supported_sample_rates = [sr for sr, _ in player_supported_rates]
-        if content_sample_rate in supported_sample_rates:
+        if declared_rate is not None and declared_rate in supported_sample_rates:
+            # the player was told this rate when the stream started, so it has to be the one
+            output_sample_rate = declared_rate
+        elif content_sample_rate in supported_sample_rates:
             output_sample_rate = content_sample_rate
         else:
             output_sample_rate = max(supported_sample_rates)
@@ -5464,6 +5494,10 @@ class StreamsAudio:
             output_bit_depth = min(output_bit_depth, source_container_bit_depth)
         if output_format_str == "pcm":
             content_type = ContentType.from_bit_depth(output_bit_depth)
+        if declared_bit_depth is not None and declared_bit_depth in bit_depths_for_rate:
+            # the player set up its decoder on the bit depth the stream's format declares,
+            # so the audio following it has to be in that depth
+            output_bit_depth = declared_bit_depth
 
         output_channels_str = self.get_output_channels(player, player.protocol_id)
         fmt = AudioFormat(

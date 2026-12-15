@@ -175,6 +175,11 @@ class SqueezelitePlayer(PlayerProtocol):
         return True
 
     @property
+    def declares_pcm_format_in_stream_url(self) -> bool:
+        """Return True: a slimproto player sets its PCM decoder from the stream's format."""
+        return True
+
+    @property
     def default_live_source_quality(self) -> PlaybackQuality:
         """Return the uncompressed level, which plays a live source with the shortest delay."""
         return PlaybackQuality.LOSSLESS_UNCOMPRESSED

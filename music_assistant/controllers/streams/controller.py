@@ -790,8 +790,19 @@ class StreamsController(CoreController):
             output_codec = ContentType.FLAC
         fmt = output_codec.value
         # handle raw pcm without exact format specifiers
-        if output_codec.is_pcm() and ";" not in fmt:
-            fmt += f";codec=pcm;rate={44100};bitrate={16};channels={2}"
+        if (
+            output_codec.is_pcm()
+            or (
+                output_codec == ContentType.WAV
+                and protocol_player is not None
+                and protocol_player.declares_pcm_format_in_stream_url
+            )
+        ) and ";" not in fmt:
+            pcm_format = self.declared_pcm_format(protocol_player, media, output_codec)
+            fmt += (
+                f";codec=pcm;rate={pcm_format.sample_rate};"
+                f"bitrate={pcm_format.bit_depth};channels={pcm_format.channels}"
+            )
         if media.media_type == MediaType.AUDIO_SOURCE and not media.queue_item_id:
             # a source playing on a player, rather than an item in a queue
             if not media.source_id or not media.queue_session_id:
@@ -832,6 +843,36 @@ class StreamsController(CoreController):
             # out with its length or live, as the stream details then tell
             stream_url += f"/{PLAYLIST_NAME}"
         return stream_url
+
+    def declared_pcm_format(
+        self, player: PlayerProtocol | None, media: PlayerMedia, codec: ContentType
+    ) -> AudioFormat:
+        """
+        Return the PCM format the stream of a media item is encoded in for a player.
+
+        :param player: The protocol that renders the stream, None for a stream without one.
+        :param media: The media the player is handed the stream for.
+        :param codec: The codec the player takes the item in.
+        """
+        if player is None:
+            return AudioFormat(content_type=codec, sample_rate=44100, bit_depth=16, channels=2)
+        queue_item = (
+            self.mass.player_queues.get_item(media.source_id, media.queue_item_id)
+            if media.source_id and media.queue_item_id
+            else None
+        )
+        if queue_item is None or queue_item.streamdetails is None:
+            # Nothing is known of the source yet, so the stream falls back to plain PCM.
+            channels = (
+                2 if self.audio.get_output_channels(player, player.protocol_id) == "stereo" else 1
+            )
+            return AudioFormat(
+                content_type=codec,
+                sample_rate=44100,
+                bit_depth=16,
+                channels=channels,
+            )
+        return self.audio.item_output_format(codec, player, queue_item.streamdetails)
 
     def close_superseded_streams(self, queue_id: str, current_session_id: str | None) -> None:
         """

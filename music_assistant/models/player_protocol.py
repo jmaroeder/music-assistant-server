@@ -463,6 +463,16 @@ class PlayerProtocol(ABC):
         )
 
     @property
+    def declares_pcm_format_in_stream_url(self) -> bool:
+        """
+        Return False: the player does not read the PCM sample rate and width from its url.
+
+        A player whose decoder is set up by the stream's format string has to be handed the
+        format the stream is encoded in, or it decodes the audio at the wrong sample width.
+        """
+        return False
+
+    @property
     def declares_supported_sample_rates(self) -> bool:
         """
         Return whether the playable formats hold the sample rates the player plays.
