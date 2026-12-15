@@ -2347,7 +2347,11 @@ class PlayerQueuesController(
                 podcast.name if podcast else ""
             )
             media.album = album.name if (album := getattr(media_item, "album", None)) else ""
-            if queue_item.image:
+            display_image = (
+                self.mass.metadata.get_track_own_thumb(media_item)
+                or queue_item.image
+            )
+            if display_image:
                 # the image format needs to be 512x512 jpeg for maximum compatibility with players
                 # we prefer the imageproxy on the streamserver here because this request is sent
                 # to the player itself which may not be able to reach the regular webserver

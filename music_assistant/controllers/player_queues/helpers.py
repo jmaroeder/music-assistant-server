@@ -315,14 +315,18 @@ def build_queue_item(
     queue_item = QueueItem.from_media_item(queue_id, media_item)
     queue_item.origin = origin
     queue_item.userid = userid
+    own_thumb = (
+        _track_artwork_gate(media_item) if _track_artwork_gate is not None else None
+    )
     if isinstance(queue_item.media_item, Track):
-        # the list-row artwork is already captured on QueueItem.image, so dropping the
-        # track's metadata here does not lose anything the queue listing still needs
-        queue_item.media_item.metadata = MediaItemMetadata()
-    if _track_artwork_gate is not None:
-        own_thumb = _track_artwork_gate(media_item)
+        # the list-row artwork is already captured on QueueItem.image; when the setting
+        # asks for track artwork, keep the track's own images reachable for the queue
+        # listing instead of dropping them with the rest of the metadata
+        stripped = MediaItemMetadata()
         if own_thumb:
+            stripped.images = list(media_item.metadata.images or [])
             queue_item.image = own_thumb
+        queue_item.media_item.metadata = stripped
     return queue_item
 
 
