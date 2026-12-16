@@ -314,6 +314,15 @@ class AsyncProcess:
             return
         if self.proc.stdin is None:
             return
+        probe_count = getattr(self, "_wireprobe_writes", 0)
+        if probe_count < 4:
+            setattr(self, "_wireprobe_writes", probe_count + 1)
+            LOGGER.warning(
+                "[wireprobe] feed pid=%s len=%s head=%s",
+                self.proc.pid,
+                len(data),
+                data[:24].hex(),
+            )
         async with self._stdin_lock:
             # checked under the lock: a write that waited here while end of file
             # was written has missed its pipe, which the transport closed behind it
