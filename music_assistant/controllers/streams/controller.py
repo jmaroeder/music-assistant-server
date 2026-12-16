@@ -789,6 +789,13 @@ class StreamsController(CoreController):
         else:
             output_codec = ContentType.FLAC
         fmt = output_codec.value
+        self.logger.debug(
+            "pcm-decl gate: codec=%s fmt=%s player_type=%s prop=%s",
+            output_codec,
+            fmt,
+            type(protocol_player).__name__ if protocol_player is not None else None,
+            getattr(protocol_player, "declares_pcm_format_in_stream_url", "MISSING"),
+        )
         # handle raw pcm without exact format specifiers
         if (
             output_codec.is_pcm()
@@ -866,13 +873,20 @@ class StreamsController(CoreController):
             channels = (
                 2 if self.audio.get_output_channels(player, player.protocol_id) == "stereo" else 1
             )
+            self.logger.debug("declared_pcm_format: no streamdetails, falling back to 16-bit")
             return AudioFormat(
                 content_type=codec,
                 sample_rate=44100,
                 bit_depth=16,
                 channels=channels,
             )
-        return self.audio.item_output_format(codec, player, queue_item.streamdetails)
+        result = self.audio.item_output_format(codec, player, queue_item.streamdetails)
+        self.logger.debug(
+            "declared_pcm_format: source known, result=%s-bit@%s",
+            result.bit_depth,
+            result.sample_rate,
+        )
+        return result
 
     def close_superseded_streams(self, queue_id: str, current_session_id: str | None) -> None:
         """
