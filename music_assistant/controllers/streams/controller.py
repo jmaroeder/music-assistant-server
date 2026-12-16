@@ -1808,7 +1808,7 @@ class StreamsController(CoreController):
         assert queue_item.streamdetails is not None  # for type checking
         session_id = request.match_info["session_id"]
         first_chunk_received = False
-        wireprobe_remaining = 4
+        wireprobe_remaining = 40
         bytes_sent = 0
         stream_completed = False
         stream_failure: AudioError | None = None

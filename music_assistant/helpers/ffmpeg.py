@@ -583,7 +583,7 @@ async def get_ffmpeg_stream(
             output_format,
             " ".join(ffmpeg_proc._args)[:1500],
         )
-        probe_remaining = 4
+        probe_remaining = 40
         # read final chunks from stdout
         iterator = ffmpeg_proc.iter_chunked(chunk_size) if chunk_size else ffmpeg_proc.iter_any()
         async for chunk in iterator:

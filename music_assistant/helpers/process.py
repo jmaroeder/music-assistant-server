@@ -315,14 +315,19 @@ class AsyncProcess:
         if self.proc.stdin is None:
             return
         probe_count = getattr(self, "_wireprobe_writes", 0)
-        if probe_count < 4:
+        probing = probe_count < 40
+        if probing:
             setattr(self, "_wireprobe_writes", probe_count + 1)
+            head_before = bytes(data[:24])
             LOGGER.warning(
-                "[wireprobe] feed pid=%s len=%s head=%s",
+                "[wireprobe] feed pid=%s len=%s type=%s head=%s",
                 self.proc.pid,
                 len(data),
-                data[:24].hex(),
+                type(data).__name__,
+                head_before.hex(),
             )
+        else:
+            head_before = None
         async with self._stdin_lock:
             # checked under the lock: a write that waited here while end of file
             # was written has missed its pipe, which the transport closed behind it
@@ -332,6 +337,13 @@ class AsyncProcess:
             # counted before the drain: the bytes reach the process also when that wait is cancelled
             self._stdin_bytes_written += len(data)
             await self.proc.stdin.drain()
+        if probing and head_before != bytes(data[:24]):
+            LOGGER.warning(
+                "[wireprobe] MUTATED pid=%s before=%s after=%s",
+                self.proc.pid,
+                head_before.hex(),
+                bytes(data[:24]).hex(),
+            )
 
     @asynccontextmanager
     async def stdin_quiesced(self, timeout: float = 5.0) -> AsyncIterator[bool]:
