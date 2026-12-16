@@ -557,12 +557,6 @@ async def get_ffmpeg_stream(
     """
     wave_header = b""
     if output_format.content_type == ContentType.WAV:
-        # ffmpeg writes a WAVE_FORMAT_EXTENSIBLE header above 16 bit or 48 kHz, which not
-        # every player accepts (a Sonos reports a corrupt file), so the plain header is
-        # written here and ffmpeg only delivers the samples that follow it
-        from .audio import create_streaming_wave_header  # noqa: PLC0415
-
-        wave_header = create_streaming_wave_header(output_format)
         output_format = copy(output_format)
         output_format.content_type = ContentType.from_bit_depth(output_format.bit_depth)
     async with FFMpeg(
