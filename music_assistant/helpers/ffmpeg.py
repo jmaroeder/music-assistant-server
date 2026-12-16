@@ -576,9 +576,26 @@ async def get_ffmpeg_stream(
         pass_fds=pass_fds,
         verify_ssl=verify_ssl,
     ) as ffmpeg_proc:
+        LOGGER.warning(
+            "[wireprobe] stream start pid=%s in=%r out=%r args=%s",
+            ffmpeg_proc.proc.pid if ffmpeg_proc.proc else "?",
+            input_format,
+            output_format,
+            " ".join(ffmpeg_proc._args)[:1500],
+        )
+        probe_remaining = 4
         # read final chunks from stdout
         iterator = ffmpeg_proc.iter_chunked(chunk_size) if chunk_size else ffmpeg_proc.iter_any()
         async for chunk in iterator:
+            if probe_remaining:
+                probe_remaining -= 1
+                LOGGER.warning(
+                    "[wireprobe] out pid=%s fmt=%r len=%s head=%s",
+                    ffmpeg_proc.proc.pid if ffmpeg_proc.proc else "?",
+                    output_format,
+                    len(chunk),
+                    chunk[:24].hex(),
+                )
             if wave_header:
                 # sent with the first audio, so a stream without audio stays empty
                 yield wave_header + chunk

@@ -1808,6 +1808,7 @@ class StreamsController(CoreController):
         assert queue_item.streamdetails is not None  # for type checking
         session_id = request.match_info["session_id"]
         first_chunk_received = False
+        wireprobe_remaining = 4
         bytes_sent = 0
         stream_completed = False
         stream_failure: AudioError | None = None
@@ -1827,6 +1828,14 @@ class StreamsController(CoreController):
                             session_id,
                         )
                         break
+                    if wireprobe_remaining:
+                        wireprobe_remaining -= 1
+                        self.logger.warning(
+                            "[wireprobe] write session=%s len=%s head=%s",
+                            session_id[:8],
+                            len(chunk),
+                            chunk[:24].hex(),
+                        )
                     try:
                         for part in plan.icy.frame(chunk) if plan.icy else (chunk,):
                             await resp.write(part)
