@@ -326,6 +326,12 @@ class AsyncProcess:
                 type(data).__name__,
                 head_before.hex(),
             )
+            fh = getattr(self, "_wireprobe_fh", None)
+            if fh is None:
+                fh = open(f"/tmp/wirefeed-{self.proc.pid}.bin", "wb")
+                self._wireprobe_fh = fh
+            fh.write(data)
+            fh.flush()
         else:
             head_before = None
         async with self._stdin_lock:

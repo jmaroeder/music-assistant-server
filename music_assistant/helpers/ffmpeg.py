@@ -584,6 +584,7 @@ async def get_ffmpeg_stream(
             " ".join(ffmpeg_proc._args)[:1500],
         )
         probe_remaining = 40
+        probe_out_fh = None
         # read final chunks from stdout
         iterator = ffmpeg_proc.iter_chunked(chunk_size) if chunk_size else ffmpeg_proc.iter_any()
         async for chunk in iterator:
@@ -596,6 +597,12 @@ async def get_ffmpeg_stream(
                     len(chunk),
                     chunk[:24].hex(),
                 )
+                if probe_out_fh is None:
+                    probe_out_fh = open(
+                        f"/tmp/wireout-{ffmpeg_proc.proc.pid if ffmpeg_proc.proc else 0}.bin", "wb"
+                    )
+                probe_out_fh.write(chunk)
+                probe_out_fh.flush()
             if wave_header:
                 # sent with the first audio, so a stream without audio stays empty
                 yield wave_header + chunk
