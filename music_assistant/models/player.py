@@ -40,6 +40,7 @@ from music_assistant_models.enums import (
     ProtocolRole,
     SleepTimerMode,
 )
+from music_assistant_models.media_items import Track
 from music_assistant_models.player import (
     DeviceInfo,
     OutputProtocol,
@@ -2592,13 +2593,18 @@ class Player:
             if queue_item.streamdetails
             else None
         )
+        own_thumb = (
+            self.mass.metadata.get_track_own_thumb(queue_item.media_item)
+            if isinstance(queue_item.media_item, Track)
+            else None
+        )
         # the image format needs to be 512x512 jpeg for maximum compatibility with players
         if queue_item.image and not (stream_metadata and stream_metadata.image_url):
             item_image_url = self.mass.metadata.get_image_url(queue_item.image, size=512)
-        if not stream_metadata and queue_item.media_item and queue_item.media_item.image:
-            media_item_image_url = self.mass.metadata.get_image_url(
-                queue_item.media_item.image, size=512
-            )
+        if not stream_metadata and queue_item.media_item:
+            shown_image = own_thumb or queue_item.media_item.image
+            if shown_image:
+                media_item_image_url = self.mass.metadata.get_image_url(shown_image, size=512)
         return stream_metadata, item_image_url, media_item_image_url
 
     def _power_control_state(self) -> bool | None:

@@ -16,6 +16,10 @@
       "label": "Use local genre metadata only when available",
       "description": "When enabled, online metadata sources will not add genres to items that already have a genre from a local source such as a file tag or NFO file. Items with no local genre still receive genres from online metadata sources as usual."
     },
+    "prefer_track_artwork": {
+      "label": "Prefer track-level artwork over album artwork",
+      "description": "When enabled, tracks that carry their own artwork (for example game soundtracks where every track has a distinct cover) show that artwork instead of the album cover in lists, detail views and now playing. Tracks without their own artwork keep showing the album cover as before."
+    },
     "enable_radio_metadata_lookup": {
       "label": "Enable artist/track artwork lookup for radio streams",
       "description": "Look up artist and track artwork for radio streams from online sources when the station provides Artist - Track metadata.\n\nWhen disabled, radio streams show only the station logo (when available)."

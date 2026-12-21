@@ -102,6 +102,7 @@ from music_assistant.controllers.player_queues.helpers import (
     is_finite_radio,
     is_running_low,
     play_request_deadline,
+    set_track_artwork_gate,
 )
 from music_assistant.controllers.player_queues.managed_pool import ManagedPool
 from music_assistant.controllers.player_queues.media_resolver import MediaResolver
@@ -349,6 +350,8 @@ class PlayerQueuesController(
         """Async initialize of module."""
         await super().setup(config)
         self._load_queue_ids()
+        # queue items carry a track's own artwork when the metadata setting asks for it
+        set_track_artwork_gate(lambda item: self.mass.metadata.get_track_own_thumb(item))
         self._unsub_player_config_updated = self.mass.subscribe(
             self._on_player_config_updated, EventType.PLAYER_CONFIG_UPDATED
         )
@@ -2524,12 +2527,13 @@ class PlayerQueuesController(
                 podcast.name if podcast else ""
             )
             media.album = album.name if (album := getattr(media_item, "album", None)) else ""
-            if queue_item.image:
+            display_image = self.mass.metadata.get_track_own_thumb(media_item) or queue_item.image
+            if display_image:
                 # the image format needs to be 512x512 jpeg for maximum compatibility with players
                 # we prefer the imageproxy on the streamserver here because this request is sent
                 # to the player itself which may not be able to reach the regular webserver
                 media.image_url = self.mass.metadata.get_image_url(
-                    queue_item.image, size=512, image_format="jpeg", prefer_stream_server=True
+                    display_image, size=512, image_format="jpeg", prefer_stream_server=True
                 )
         return media
 
