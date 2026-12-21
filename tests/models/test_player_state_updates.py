@@ -45,7 +45,10 @@ from tests.common import MockProtocol, MockProvider, attach_mock, mock_player_ma
 def mock_mass() -> MagicMock:
     """Create a mock MusicAssistant instance."""
     # no queue registered: current_media resolves from the player's native media
-    return mock_player_mass()
+    mass = mock_player_mass()
+    # the track artwork gate is off unless a test asks for it explicitly
+    mass.metadata.get_track_own_thumb.return_value = None
+    return mass
 
 
 @pytest.fixture

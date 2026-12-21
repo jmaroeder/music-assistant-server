@@ -13,6 +13,7 @@ from music_assistant_models.enums import MediaType, PlaybackState, PlayerType, S
 from music_assistant_models.errors import PlayerCommandFailed, PlayerUnavailableError
 from music_assistant_models.media_items import (
     ItemMapping,
+    MediaItemImage,
     MediaItemMetadata,
     Playlist,
     Radio,
@@ -284,6 +285,24 @@ def has_dynamic_source(source_items: list[MediaItemType]) -> bool:
     return any(is_dynamic_source(item) for item in source_items)
 
 
+_track_artwork_gate: Callable[[Any], MediaItemImage | None] | None = None
+
+
+def set_track_artwork_gate(
+    gate: Callable[[Any], MediaItemImage | None] | None,
+) -> None:
+    """
+    Install the callback that picks a track's own artwork for queue items.
+
+    The queue controller wires this to the metadata controller's setting-aware
+    picker at startup; without it, queue items keep the album-first image.
+
+    :param gate: Receives the media item and returns its own thumbnail, or None.
+    """
+    global _track_artwork_gate  # noqa: PLW0603 - the queue controller installs one gate at setup
+    _track_artwork_gate = gate
+
+
 def build_queue_item(
     queue_id: str,
     media_item: PlayableMediaItemType,
@@ -307,10 +326,16 @@ def build_queue_item(
     queue_item = QueueItem.from_media_item(queue_id, media_item)
     queue_item.origin = origin
     queue_item.userid = userid
+    own_thumb = _track_artwork_gate(media_item) if _track_artwork_gate is not None else None
     if isinstance(queue_item.media_item, Track):
-        # the list-row artwork is already captured on QueueItem.image, so dropping the
-        # track's metadata here does not lose anything the queue listing still needs
-        queue_item.media_item.metadata = MediaItemMetadata()
+        # the list-row artwork is already captured on QueueItem.image; when the setting
+        # asks for track artwork, keep the track's own images reachable for the queue
+        # listing instead of dropping them with the rest of the metadata
+        stripped = MediaItemMetadata()
+        if own_thumb:
+            stripped.images = media_item.metadata.images
+            queue_item.image = own_thumb
+        queue_item.media_item.metadata = stripped
     return queue_item
 
 
@@ -341,6 +366,10 @@ def replace_media_item(queue_item: QueueItem, media_item: PlayableMediaItemType)
     queue_item.name = derived.name
     queue_item.duration = derived.duration
     queue_item.image = derived.image
+    if _track_artwork_gate is not None:
+        own_thumb = _track_artwork_gate(media_item)
+        if own_thumb:
+            queue_item.image = own_thumb
 
 
 def external_track_placeholder(item_id: str) -> Track:

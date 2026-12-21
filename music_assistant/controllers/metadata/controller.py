@@ -66,6 +66,7 @@ from .constants import (
     CONF_LINK_PROVIDERS_VIA_MUSICBRAINZ,
     CONF_MUSICBRAINZ_LINKED_DOMAINS,
     CONF_PREFER_LOCAL_GENRES,
+    CONF_PREFER_TRACK_ARTWORK,
     CONF_THUMB_CACHE_MAX_SIZE,
     DEFAULT_LANGUAGE,
     DEFAULT_THUMB_CACHE_MAX_SIZE_MB,
@@ -195,6 +196,12 @@ class MetaDataController(
             ),
             ConfigEntry(
                 key=CONF_PREFER_LOCAL_GENRES,
+                type=ConfigEntryType.BOOLEAN,
+                required=False,
+                default_value=False,
+            ),
+            ConfigEntry(
+                key=CONF_PREFER_TRACK_ARTWORK,
                 type=ConfigEntryType.BOOLEAN,
                 required=False,
                 default_value=False,

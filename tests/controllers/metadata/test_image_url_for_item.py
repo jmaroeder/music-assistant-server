@@ -13,6 +13,8 @@ from music_assistant_models.media_items import (
     UniqueList,
 )
 
+from music_assistant.controllers.metadata.constants import CONF_PREFER_TRACK_ARTWORK
+
 if TYPE_CHECKING:
     from music_assistant.controllers.metadata import MetaDataController
 
@@ -60,3 +62,23 @@ async def test_track_without_album_image_shows_its_own_image(
 ) -> None:
     """A track on an album without an image shows its own image."""
     assert await metadata_controller.get_image_url_for_item(_track(None)) == TRACK_THUMB.path
+
+
+async def test_track_artwork_setting_prefers_own_image(
+    metadata_controller: MetaDataController,
+) -> None:
+    """With the setting on, a track with its own image shows it over the album image."""
+    metadata_controller.config.values[CONF_PREFER_TRACK_ARTWORK].value = True
+    assert await metadata_controller.get_image_url_for_item(_track(ALBUM_THUMB)) == (
+        TRACK_THUMB.path
+    )
+
+
+async def test_track_artwork_setting_keeps_album_image_as_fallback(
+    metadata_controller: MetaDataController,
+) -> None:
+    """With the setting on, a track without its own image still shows the album image."""
+    metadata_controller.config.values[CONF_PREFER_TRACK_ARTWORK].value = True
+    track = _track(ALBUM_THUMB)
+    track.metadata.images = UniqueList()
+    assert await metadata_controller.get_image_url_for_item(track) == ALBUM_THUMB.path
